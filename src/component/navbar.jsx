@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import img1 from "../images/IMG_0093.PNG";
+import img1 from "../images/NewDimensionchurchlogo.PNG";
 
 // Adjust the `to` paths so they match your existing routes.
 const NAV_ITEMS = [

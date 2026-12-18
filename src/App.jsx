@@ -9,7 +9,7 @@ import CursorSpotlight from "./component/CursorSpotlight";
 function App() {
     return (
         <>
-         <CursorSpotlight/>
+       
 
             <Router>
                 <Routes>
