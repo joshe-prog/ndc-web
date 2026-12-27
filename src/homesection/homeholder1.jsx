@@ -98,6 +98,7 @@ const Homeholder1 = () => {
                                     Discover Our Church
                                 </a>
                             </div>
+                            
                         </Carousel.Caption>
                     </Carousel.Item>
                 ))}

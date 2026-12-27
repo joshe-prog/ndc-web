@@ -463,6 +463,8 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+
 .carose,
 .carose .carousel-inner,
 .carose .carousel-item {
@@ -576,6 +578,882 @@
         animation: none;
     }
 }
+
+/* ---------- Typing cursor (h1) ----------
+   A thin blinking bar that follows the typing animation:
+   - sits before the first letter and blinks while the heading waits to start
+   - hops forward after every letter (solid while typing, like an editor)
+   - after the last letter it blinks a couple of times, then fades out
+   Drawn in CSS only, so no JSX changes. It uses the heading's text colour,
+   scales with its font size, and never moves the text. */
+:root {
+    --cursor-width: 0.06em;  /* thickness of the bar (never thinner than 2px) */
+    --cursor-height: 1em;    /* height of the bar */
+    --cursor-gap: 0.04em;    /* small space between the letter and the bar */
+    --cursor-blink: 1s;      /* one full blink (fade out + fade in) */
+    --cursor-blinks: 2;      /* blinks after the last letter before it fades away (whole number) */
+}
+
+/* anchors for the cursor: the first word and every letter */
+.centered-caption h1 .type-word:first-child,
+.centered-caption h1 .type-char {
+    position: relative;
+}
+
+/* the moment each letter appears (same maths as the typeIn delay) */
+.centered-caption h1 .type-char {
+    --type-at: calc(var(--i) * var(--type-speed) + var(--type-start));
+}
+
+/* the bar itself */
+.centered-caption h1 .type-word:first-child::before,
+.centered-caption h1 .type-char::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: max(2px, var(--cursor-width));
+    height: var(--cursor-height);
+    margin-left: var(--cursor-gap);
+    border-radius: 1px;
+    background: currentColor;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 1) before the first letter: blinks, then vanishes when typing starts */
+.centered-caption h1 .type-word:first-child::before {
+    left: 0;
+    animation:
+        cursorBlink var(--cursor-blink) ease-in-out infinite,
+        cursorGone 0.01s linear var(--type-start) forwards;
+}
+
+/* 2) after every letter: stays until the next letter appears */
+.centered-caption h1 .type-char::after {
+    left: 100%;
+    animation: cursorHop var(--type-speed) linear var(--type-at) forwards;
+}
+
+/* 3) after the very last letter: keeps blinking, then fades out.
+      To keep it blinking forever instead, use this single line:
+      animation: cursorBlink var(--cursor-blink) ease-in-out var(--type-at) infinite; */
+.centered-caption h1 .type-word:last-child .type-char:last-child::after {
+    animation:
+        cursorBlink var(--cursor-blink) ease-in-out var(--type-at) var(--cursor-blinks) forwards,
+        cursorFade 0.6s ease calc(var(--type-at) + var(--cursor-blink) * var(--cursor-blinks)) forwards;
+}
+
+@keyframes cursorBlink {
+    0%, 40%  { opacity: 1; }
+    50%, 90% { opacity: 0; }
+    100%     { opacity: 1; }
+}
+
+@keyframes cursorHop {
+    0%, 99% { opacity: 1; }
+    100%    { opacity: 0; }
+}
+
+@keyframes cursorGone {
+    to { opacity: 0; }
+}
+
+@keyframes cursorFade {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+/* no cursor for people who prefer reduced motion (the letters just show) */
+@media (prefers-reduced-motion: reduce) {
+    .centered-caption h1 .type-word:first-child::before,
+    .centered-caption h1 .type-char::after {
+        display: none;
+    }
+}
+
+/* =================================
+   MOUSE SPOTLIGHT EFFECT
+================================= */
+
+.cursor-spotlight {
+    --x: 50vw;
+    --y: 50vh;
+
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+
+    background: radial-gradient(
+        circle 320px at var(--x) var(--y),
+        rgba(255, 255, 255, 0.18),
+        rgba(255, 255, 255, 0.06) 45%,
+        transparent 75%
+    );
+}
+
+.cursor-spotlight.is-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .cursor-spotlight {
+        display: none;
+    }
+}
+
+
+/* =================================
+   BUTTON ENTRANCE ANIMATIONS
+================================= */
+
+@keyframes btnFromTop {
+    from {
+        opacity: 0;
+        transform: translateY(-45px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes btnFromBottom {
+    from {
+        opacity: 0;
+        transform: translateY(45px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero-btn-primary {
+    animation: btnFromTop 0.7s
+        cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+    animation-delay: var(--btn-delay, 1700ms);
+}
+
+.hero-btn-outline {
+    animation: btnFromBottom 0.7s
+        cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+    animation-delay: calc(var(--btn-delay, 1600ms) + 150ms);
+}
+
+
+/* =================================
+   REDUCED MOTION ACCESSIBILITY
+================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-btn-primary,
+    .hero-btn-outline,
+    .type-char {
+        animation: none;
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .type-char {
+        animation: none;
+        opacity: 1;
+    }
+}
+
+/* ---------- Buttons ---------- */
+.hero-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 28px;
+}
+
+/* Base style: shared by both buttons */
+.hero-btn {
+    display: inline-block;
+    min-width: 190px;
+    padding: 11px 24px;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    font-family: "Poppins", sans-serif;
+    font-weight: 600;
+    font-size: 12.5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+/* Plan Your Visit (must come AFTER .hero-btn) */
+.hero-btn-primary {
+    background-color: #3a3ca8;
+    border-color: #3a3ca8;
+}
+
+.hero-btn-primary:hover {
+    background-color: #5557c9;
+    border-color: #5557c9;
+    color: #fff;
+}
+
+/* Discover Our Church (must come AFTER .hero-btn) */
+.hero-btn-outline {
+    background-color: transparent;
+    border-color: #ff6a1a;
+}
+
+.hero-btn-outline:hover {
+    background-color: #ff6a1a;
+    border-color: #ff6a1a;
+    color: #fff;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+    .centered-caption {
+        width: 90%;
+    }
+
+    /* lighter text weight so it doesn't look heavy on small screens */
+    .centered-caption h1 {
+        font-weight: 500;
+        margin-bottom: 14px;
+    }
+
+    .centered-caption p {
+        line-height: 1.55;
+    }
+
+    .hero-actions {
+        margin-top: 22px;
+    }
+}
+
+@media (max-width: 576px) {
+    /* stack the buttons */
+    .hero-actions {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .hero-btn {
+        width: 100%;
+        max-width: 240px;
+        min-width: 0;
+        padding: 10px 20px;
+        font-size: 12px;
+    }
+}.carose,
+.carose .carousel-inner,
+.carose .carousel-item {
+    background-color: #000;
+}
+
+.carose .carousel-item {
+    position: relative;
+    transition: opacity 1s ease-in-out !important;
+}
+
+.caroimg {
+    width: 100%;
+    height: 100vh;
+    height: 100svh;
+    object-fit: cover;
+}
+
+/* ---------- Slow zoom-in ---------- */
+.carose {
+    --zoom-scale: 1.08;
+    --zoom-duration: 7s;
+}
+
+.caroimg {
+    transform-origin: center center;
+    will-change: transform;
+    animation: slowZoom var(--zoom-duration) linear forwards;
+}
+
+@keyframes slowZoom {
+    from {
+        transform: scale(1);
+    }
+    to {
+        transform: scale(var(--zoom-scale));
+    }
+}
+
+.carousel-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.512);
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* ---------- Caption ---------- */
+.centered-caption {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    width: 85%;
+    max-width: 1000px;
+    z-index: 2;
+    text-align: center;
+    animation: captionIn 0.6s ease both;
+}
+
+.centered-caption h1 {
+    font-family: "Poppins", sans-serif;
+    font-weight: 600;
+    font-size: clamp(1.625rem, 4.5vw, 3rem);
+    line-height: 1.2;
+    max-width: 900px;
+    text-wrap: balance;
+    margin: 0 auto 20px;
+}
+
+.centered-caption p {
+    font-family: "Poppins", sans-serif;
+    font-weight: 400;
+    font-size: clamp(0.8125rem, 1.6vw, 1rem);
+    line-height: 1.65;
+    max-width: 760px;
+    margin: 0 auto;
+}
+/* ---------- Type-in animation (h1) ----------
+   Works with <TypedText />: every letter is a .type-char span
+   and its position is passed in as --i (0, 1, 2, ...).
+   Set --type-speed / --type-start on any h1 to tune that heading. */
+:root {
+    --type-speed: 57ms; /* time between letters */
+    --type-start: 0.4s; /* wait before the first letter (lets the slide fade in) */
+}
+
+/* keeps each word in one piece when a heading wraps */
+.type-word {
+    display: inline-block;
+}
+
+.type-char {
+    opacity: 0;
+    animation: typeIn 0.01s linear forwards;
+    animation-delay: calc(var(--i) * var(--type-speed) + var(--type-start));
+}
+
+@keyframes typeIn {
+    to {
+        opacity: 1;
+    }
+}
+
+/* no typing effect for people who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .type-char {
+        opacity: 1;
+        animation: none;
+    }
+}
+
+/* ---------- Typing cursor (h1) ----------
+   A thin blinking bar that follows the typing animation:
+   - sits before the first letter and blinks while the heading waits to start
+   - hops forward after every letter (solid while typing, like an editor)
+   - after the last letter it blinks a couple of times, then fades out
+   Drawn in CSS only, so no JSX changes. It uses the heading's text colour,
+   scales with its font size, and never moves the text. */
+:root {
+    --cursor-width: 0.06em;  /* thickness of the bar (never thinner than 2px) */
+    --cursor-height: 1em;    /* height of the bar */
+    --cursor-gap: 0.04em;    /* small space between the letter and the bar */
+    --cursor-blink: 1s;      /* one full blink (fade out + fade in) */
+    --cursor-blinks: 2;      /* blinks after the last letter before it fades away (whole number) */
+}
+
+/* anchors for the cursor: the first word and every letter */
+.centered-caption h1 .type-word:first-child,
+.centered-caption h1 .type-char {
+    position: relative;
+}
+
+/* the moment each letter appears (same maths as the typeIn delay) */
+.centered-caption h1 .type-char {
+    --type-at: calc(var(--i) * var(--type-speed) + var(--type-start));
+}
+
+/* the bar itself */
+.centered-caption h1 .type-word:first-child::before,
+.centered-caption h1 .type-char::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: max(2px, var(--cursor-width));
+    height: var(--cursor-height);
+    margin-left: var(--cursor-gap);
+    border-radius: 1px;
+    background: currentColor;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 1) before the first letter: blinks, then vanishes when typing starts */
+.centered-caption h1 .type-word:first-child::before {
+    left: 0;
+    animation:
+        cursorBlink var(--cursor-blink) ease-in-out infinite,
+        cursorGone 0.01s linear var(--type-start) forwards;
+}
+
+/* 2) after every letter: stays until the next letter appears */
+.centered-caption h1 .type-char::after {
+    left: 100%;
+    animation: cursorHop var(--type-speed) linear var(--type-at) forwards;
+}
+
+/* 3) after the very last letter: keeps blinking, then fades out.
+      To keep it blinking forever instead, use this single line:
+      animation: cursorBlink var(--cursor-blink) ease-in-out var(--type-at) infinite; */
+.centered-caption h1 .type-word:last-child .type-char:last-child::after {
+    animation:
+        cursorBlink var(--cursor-blink) ease-in-out var(--type-at) var(--cursor-blinks) forwards,
+        cursorFade 0.6s ease calc(var(--type-at) + var(--cursor-blink) * var(--cursor-blinks)) forwards;
+}
+
+@keyframes cursorBlink {
+    0%, 40%  { opacity: 1; }
+    50%, 90% { opacity: 0; }
+    100%     { opacity: 1; }
+}
+
+@keyframes cursorHop {
+    0%, 99% { opacity: 1; }
+    100%    { opacity: 0; }
+}
+
+@keyframes cursorGone {
+    to { opacity: 0; }
+}
+
+@keyframes cursorFade {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+/* no cursor for people who prefer reduced motion (the letters just show) */
+@media (prefers-reduced-motion: reduce) {
+    .centered-caption h1 .type-word:first-child::before,
+    .centered-caption h1 .type-char::after {
+        display: none;
+    }
+}
+
+/* =================================
+   MOUSE SPOTLIGHT EFFECT
+================================= */
+
+.cursor-spotlight {
+    --x: 50vw;
+    --y: 50vh;
+
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+
+    background: radial-gradient(
+        circle 320px at var(--x) var(--y),
+        rgba(255, 255, 255, 0.18),
+        rgba(255, 255, 255, 0.06) 45%,
+        transparent 75%
+    );
+}
+
+.cursor-spotlight.is-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .cursor-spotlight {
+        display: none;
+    }
+}
+
+
+/* =================================
+   BUTTON ENTRANCE ANIMATIONS
+================================= */
+
+@keyframes btnFromTop {
+    from {
+        opacity: 0;
+        transform: translateY(-45px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes btnFromBottom {
+    from {
+        opacity: 0;
+        transform: translateY(45px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero-btn-primary {
+    animation: btnFromTop 0.7s
+        cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+    animation-delay: var(--btn-delay, 1700ms);
+}
+
+.hero-btn-outline {
+    animation: btnFromBottom 0.7s
+        cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+    animation-delay: calc(var(--btn-delay, 1600ms) + 150ms);
+}
+
+
+/* =================================
+   REDUCED MOTION ACCESSIBILITY
+================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-btn-primary,
+    .hero-btn-outline,
+    .type-char {
+        animation: none;
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .type-char {
+        animation: none;
+        opacity: 1;
+    }
+}
+
+/* ---------- Buttons ---------- */
+.hero-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 28px;
+}
+
+/* Base style: shared by both buttons */
+.hero-btn {
+    display: inline-block;
+    min-width: 190px;
+    padding: 11px 24px;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    font-family: "Poppins", sans-serif;
+    font-weight: 600;
+    font-size: 12.5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+/* Plan Your Visit (must come AFTER .hero-btn) */
+.hero-btn-primary {
+    background-color: #3a3ca8;
+    border-color: #3a3ca8;
+}
+
+.hero-btn-primary:hover {
+    background-color: #5557c9;
+    border-color: #5557c9;
+    color: #fff;
+}
+
+/* Discover Our Church (must come AFTER .hero-btn) */
+.hero-btn-outline {
+    background-color: transparent;
+    border-color: #ff6a1a;
+}
+
+.hero-btn-outline:hover {
+    background-color: #ff6a1a;
+    border-color: #ff6a1a;
+    color: #fff;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+    .centered-caption {
+        width: 90%;
+    }
+
+    /* lighter text weight so it doesn't look heavy on small screens */
+    .centered-caption h1 {
+        font-weight: 500;
+        margin-bottom: 14px;
+    }
+
+    .centered-caption p {
+        line-height: 1.55;
+    }
+
+    .hero-actions {
+        margin-top: 22px;
+    }
+}
+
+@media (max-width: 576px) {
+    /* stack the buttons */
+    .hero-actions {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .hero-btn {
+        width: 100%;
+        max-width: 240px;
+        min-width: 0;
+        padding: 10px 20px;
+        font-size: 12px;
+    }
+}.carose,
+.carose .carousel-inner,
+.carose .carousel-item {
+    background-color: #000;
+}
+
+.carose .carousel-item {
+    position: relative;
+    transition: opacity 1s ease-in-out !important;
+}
+
+.caroimg {
+    width: 100%;
+    height: 100vh;
+    height: 100svh;
+    object-fit: cover;
+}
+
+/* ---------- Slow zoom-in ---------- */
+.carose {
+    --zoom-scale: 1.08;
+    --zoom-duration: 7s;
+}
+
+.caroimg {
+    transform-origin: center center;
+    will-change: transform;
+    animation: slowZoom var(--zoom-duration) linear forwards;
+}
+
+@keyframes slowZoom {
+    from {
+        transform: scale(1);
+    }
+    to {
+        transform: scale(var(--zoom-scale));
+    }
+}
+
+.carousel-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.512);
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* ---------- Caption ---------- */
+.centered-caption {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    width: 85%;
+    max-width: 1000px;
+    z-index: 2;
+    text-align: center;
+    animation: captionIn 0.6s ease both;
+}
+
+.centered-caption h1 {
+    font-family: "Poppins", sans-serif;
+    font-weight: 600;
+    font-size: clamp(1.625rem, 4.5vw, 3rem);
+    line-height: 1.2;
+    max-width: 900px;
+    text-wrap: balance;
+    margin: 0 auto 20px;
+}
+
+.centered-caption p {
+    font-family: "Poppins", sans-serif;
+    font-weight: 400;
+    font-size: clamp(0.8125rem, 1.6vw, 1rem);
+    line-height: 1.65;
+    max-width: 760px;
+    margin: 0 auto;
+}
+/* ---------- Type-in animation (h1) ----------
+   Works with <TypedText />: every letter is a .type-char span
+   and its position is passed in as --i (0, 1, 2, ...).
+   Set --type-speed / --type-start on any h1 to tune that heading. */
+:root {
+    --type-speed: 57ms; /* time between letters */
+    --type-start: 0.4s; /* wait before the first letter (lets the slide fade in) */
+}
+
+/* keeps each word in one piece when a heading wraps */
+.type-word {
+    display: inline-block;
+}
+
+.type-char {
+    opacity: 0;
+    animation: typeIn 0.01s linear forwards;
+    animation-delay: calc(var(--i) * var(--type-speed) + var(--type-start));
+}
+
+@keyframes typeIn {
+    to {
+        opacity: 1;
+    }
+}
+
+/* no typing effect for people who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .type-char {
+        opacity: 1;
+        animation: none;
+    }
+}
+
+/* ---------- Typing cursor (h1) ----------
+   A thin blinking bar that follows the typing animation:
+   - sits before the first letter and blinks while the heading waits to start
+   - hops forward after every letter (solid while typing, like an editor)
+   - after the last letter it blinks a couple of times, then fades out
+   Drawn in CSS only, so no JSX changes. It uses the heading's text colour,
+   scales with its font size, and never moves the text. */
+:root {
+    --cursor-width: 0.06em;  /* thickness of the bar (never thinner than 2px) */
+    --cursor-height: 1em;    /* height of the bar */
+    --cursor-gap: 0.04em;    /* small space between the letter and the bar */
+    --cursor-blink: 1s;      /* one full blink (fade out + fade in) */
+    --cursor-blinks: 2;      /* blinks after the last letter before it fades away (whole number) */
+}
+
+/* anchors for the cursor: the first word and every letter */
+.centered-caption h1 .type-word:first-child,
+.centered-caption h1 .type-char {
+    position: relative;
+}
+
+/* the moment each letter appears (same maths as the typeIn delay) */
+.centered-caption h1 .type-char {
+    --type-at: calc(var(--i) * var(--type-speed) + var(--type-start));
+}
+
+/* the bar itself */
+.centered-caption h1 .type-word:first-child::before,
+.centered-caption h1 .type-char::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: max(2px, var(--cursor-width));
+    height: var(--cursor-height);
+    margin-left: var(--cursor-gap);
+    border-radius: 1px;
+    background: currentColor;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 1) before the first letter: blinks, then vanishes when typing starts */
+.centered-caption h1 .type-word:first-child::before {
+    left: 0;
+    animation:
+        cursorBlink var(--cursor-blink) ease-in-out infinite,
+        cursorGone 0.01s linear var(--type-start) forwards;
+}
+
+/* 2) after every letter: stays until the next letter appears */
+.centered-caption h1 .type-char::after {
+    left: 100%;
+    animation: cursorHop var(--type-speed) linear var(--type-at) forwards;
+}
+
+/* 3) after the very last letter: keeps blinking, then fades out.
+      To keep it blinking forever instead, use this single line:
+      animation: cursorBlink var(--cursor-blink) ease-in-out var(--type-at) infinite; */
+.centered-caption h1 .type-word:last-child .type-char:last-child::after {
+    animation:
+        cursorBlink var(--cursor-blink) ease-in-out var(--type-at) var(--cursor-blinks) forwards,
+        cursorFade 0.6s ease calc(var(--type-at) + var(--cursor-blink) * var(--cursor-blinks)) forwards;
+}
+
+@keyframes cursorBlink {
+    0%, 40%  { opacity: 1; }
+    50%, 90% { opacity: 0; }
+    100%     { opacity: 1; }
+}
+
+@keyframes cursorHop {
+    0%, 99% { opacity: 1; }
+    100%    { opacity: 0; }
+}
+
+@keyframes cursorGone {
+    to { opacity: 0; }
+}
+
+@keyframes cursorFade {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+/* no cursor for people who prefer reduced motion (the letters just show) */
+@media (prefers-reduced-motion: reduce) {
+    .centered-caption h1 .type-word:first-child::before,
+    .centered-caption h1 .type-char::after {
+        display: none;
+    }
+}
+
 /* =================================
    MOUSE SPOTLIGHT EFFECT
 ================================= */
@@ -764,8 +1642,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Anton&family=Lato:wght@400;700;900&display=swap');
 
 .welcome {
-  --accent: #e04b4f;          /* the red pill; swap for your brand colour */
-  --accent-hover: #c93b40;
+  --accent:  #3a3ca8;          /* the red pill; swap for your brand colour */
+  --accent-hover:  #ff6a1a;
   --nav-offset: 70px;        /* top spacing of the section */
 
   /* ===== SIZE CONTROLS: change these numbers ===== */
@@ -921,6 +1799,26 @@
   text-transform: uppercase;
 }
 .welcome-card__cta svg { transition: transform 0.25s; }
+/* line that draws in under "Learn more" / "Sign up" */
+.welcome-card__cta-text { position: relative; }
+
+.welcome-card__cta-text::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -3px;              /* distance between the text and the line */
+  width: 100%;
+  height: 2px;               /* thickness of the line */
+  background: currentColor;  /* same colour as the text */
+  transform: scaleX(0);      /* hidden until hover */
+  transform-origin: left;
+  transition: transform 0.35s ease;  /* speed of the animation */
+}
+
+.welcome-card__cta:hover .welcome-card__cta-text::after,
+.welcome-card:focus-visible .welcome-card__cta-text::after {
+  transform: scaleX(1);
+}
 
 @media (hover: hover) and (pointer: fine) {
   .welcome-card:hover .welcome-card__img { transform: scale(1.06); }
@@ -989,4 +1887,202 @@
   .welcome-card:hover .welcome-card__img,
   .welcome-card:focus-visible .welcome-card__img,
   .welcome-card:hover .welcome-card__cta svg { transform: none; }
+}
+@import url("https://fonts.googleapis.com/css2?family=Anton&family=Lato:wght@400;700;900&display=swap");
+
+/* ===== CHANGE THE SPACING HERE ===== */
+.hh3 {
+  --space-above: 80px;     /* space above the whole section */
+  --gap-pill: 20px;        /* between the pill and the headline */
+  --gap-title: 18px;       /* between the headline and "Join us..." */
+  --gap-text: 22px;        /* between "Join us..." and the button */
+  --space-below-intro: 100px; /* between the button and "Visit CCI" */
+
+  background: #0e0929;
+  color: #EDF1F5;
+  font-family: "Lato", sans-serif;
+  padding: var(--space-above) 0 80px;
+}
+
+/* Top text */
+.hh3-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 90%;
+  margin: 0 auto var(--space-below-intro);
+}
+
+.hh3-pill {
+  background: #1f1f1f;
+  border-radius: 50px;
+  padding: 8px 16px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.hh3-title {
+  font-family: "Anton", sans-serif;
+  font-weight: 400;
+  font-size: clamp(16px, 3.2vw, 48px); /* headline size */
+  line-height: 1.25;
+  text-transform: uppercase;
+  margin: var(--gap-pill) 0 var(--gap-title);
+  white-space: nowrap; /* keeps each part on one line */
+}
+
+.hh3-title span {
+  display: block;
+  color: #92ACFF;
+}
+
+.hh3-text {
+  font-size: clamp(14px, 1.2vw, 20px);
+  margin: 0 0 var(--gap-text);
+}
+
+.hh3-button {
+  display: inline-block;
+  border: 1px solid #fff;
+  border-radius: 50px;
+  padding: 11px 18px;
+  color: #fff;
+  text-decoration: none;
+  text-transform: uppercase;
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: 2px;
+  transition: background 0.3s, color 0.3s;
+}
+
+.hh3-button:hover {
+  background: #fff;
+  color: #000;
+}
+
+/* Cards section, centred */
+.hh3-visit {
+  width: 80%;
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.hh3-heading {
+  font-size: clamp(30px, 3vw, 48px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin: 0 0 30px;
+}
+
+.hh3-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+}
+
+.hh3-wrap {
+  perspective: 900px;
+}
+
+.hh3-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: #1c1c1c;
+  color: #fff;
+  text-decoration: none;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.15s ease-out;
+}
+
+.hh3-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* dark layer so the text is readable */
+.hh3-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.6));
+}
+
+.hh3-info,
+.hh3-arrow {
+  position: absolute;
+  z-index: 1;
+}
+
+.hh3-info {
+  left: 9%;
+  right: 6%;
+  bottom: 24px;
+}
+
+.hh3-info strong {
+  display: block;
+  font-size: clamp(18px, 1.5vw, 28px);
+  margin-bottom: 10px;
+}
+
+.hh3-info small {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.hh3-arrow {
+  top: 18px;
+  right: 22px;
+  font-size: 34px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.hh3-card:hover .hh3-arrow,
+.hh3-card:focus-visible .hh3-arrow {
+  opacity: 1;
+}
+
+/* Tablet and phone: swipe row */
+@media (max-width: 900px) {
+  .hh3 { --space-above: 60px; --space-below-intro: 70px; }
+  .hh3-visit { width: 90%; }
+  .hh3-row {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 14px;
+  }
+  .hh3-wrap {
+    flex: 0 0 68%;
+    max-width: 280px;
+    scroll-snap-align: start;
+  }
+}
+
+/* Scroll-in animation */
+.reveal {
+  opacity: 0;
+  translate: 0 40px;
+  transition: opacity 0.7s ease, translate 0.7s ease;
+}
+
+.reveal.show {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@media (max-width: 360px) {
+  .hh3-title { white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; translate: none; transition: none; }
+  .hh3-card { transform: none; transition: none; }
 }
